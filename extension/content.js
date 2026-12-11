@@ -495,13 +495,36 @@
         };
     }
 
+    function findLyricsBtnIn(root) {
+        if (!root) return null;
+        const direct = root.querySelector('[data-test-id="PLAYERBAR_DESKTOP_SYNC_LYRICS_BUTTON"]')
+            || root.querySelector('[data-test-id*="LYRICS_BUTTON"]');
+        if (direct) return direct;
+
+        // Веб: у кнопки нет data-test-id, но иконка всегда sprite.svg#syncLyrics_*
+        for (const u of root.querySelectorAll('button use')) {
+            const href = u.getAttribute('href') || u.getAttribute('xlink:href') || '';
+            if (/syncLyrics/i.test(href)) {
+                const b = u.closest('button');
+                if (b) return b;
+            }
+        }
+
+        // Веб: aria-label зависит от языка интерфейса ("Turn on Music and lyrics", "...текст...")
+        return root.querySelector('button[aria-label*="lyrics" i]')
+            || root.querySelector('button[aria-label*="текст" i]')
+            || root.querySelector('button[title*="текст" i]');
+    }
+
     function getNativeLyricsBtn() {
         const bar = getVisiblePlayerBar();
-        if (!bar) return null;
-        return bar.querySelector('[data-test-id="PLAYERBAR_DESKTOP_SYNC_LYRICS_BUTTON"]')
-            || bar.querySelector('[data-test-id*="LYRICS_BUTTON"]')
-            || bar.querySelector('button[aria-label*="текст" i]')
-            || bar.querySelector('button[title*="текст" i]');
+        return findLyricsBtnIn(bar) || (bar ? findLyricsBtnIn(document) : null);
+    }
+
+    function isBtnVisible(btn) {
+        if (!btn) return false;
+        const r = btn.getBoundingClientRect();
+        return r.width > 2 && r.height > 2;
     }
 
     function isNativeDisabled(btn) {
@@ -2110,7 +2133,7 @@
     }
 
     function updateLauncher(btn) {
-        const need = !!currentTrack && !btn;
+        const need = !!currentTrack && !isBtnVisible(btn);
         const existing = document.getElementById('ps-fallback-launcher');
 
         if (!need) {
